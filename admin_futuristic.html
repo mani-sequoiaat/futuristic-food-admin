@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lunch Manager — Admin (Futuristic)</title>
+<meta name="description" content="Futuristic admin panel — Lunch Manager (single-file demo)" />
+<style>
+  /* ---------- Futuristic / glassmorphism theme ---------- */
+  :root{
+    --bg0:#071022;
+    --bg1: linear-gradient(135deg,#071022 0%, #0b233a 100%);
+    --card: rgba(255,255,255,0.04);
+    --glass: rgba(255,255,255,0.04);
+    --accent1: #5ef0ff;
+    --accent2: #8b5cff;
+    --muted: rgba(255,255,255,0.6);
+    --success: #4ee37a;
+    --danger: #ff6b6b;
+    --glass-border: rgba(255,255,255,0.06);
+    --glass-highlight: rgba(255,255,255,0.02);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%;margin:0;background:var(--bg1);color:#e9f3ff;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1200px;margin:28px auto;padding:24px;display:grid;grid-template-columns:1fr 380px;gap:20px;}
+  header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{margin:0;font-weight:600;letter-spacing:0.2px}
+  .subtitle{color:var(--muted);font-size:13px}
+  /* glass card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(8px);border-radius:14px;padding:16px;border:1px solid var(--glass-border);box-shadow: 0 6px 30px rgba(2,8,23,0.6);}
+  .controls{display:flex;gap:10px;align-items:center}
+  input,select,button,textarea{font-family:inherit}
+  .search{display:flex;gap:10px;align-items:center}
+  .search input{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;min-width:240px}
+  .btn{
+    padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    color:#06202a;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(139,92,255,0.18);
+  }
+  .btn.ghost{background:transparent;border:1px solid var(--glass-border);color:var(--muted);box-shadow:none}
+  .btn.danger{background:linear-gradient(90deg,#ff7b7b,#ff6b6b);color:#fff}
+  .panel{display:flex;flex-direction:column;gap:12px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  /* hotels list */
+  .hotel-list{display:flex;flex-direction:column;gap:12px;max-height:640px;overflow:auto;padding-right:6px}
+  .hotel{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--glass-border);
+    background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+  }
+  .hotel .left{display:flex;gap:12px;align-items:center}
+  .hotel .avatar{
+    width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:18px;
+    background: linear-gradient(135deg, rgba(94,240,255,0.12), rgba(139,92,255,0.12)); border:1px solid rgba(255,255,255,0.03)
+  }
+  .hotel h3{margin:0;font-size:16px}
+  .hotel .meta{font-size:12px;color:var(--muted)}
+  .hotel .actions{display:flex;gap:6px;align-items:center}
+  .switch{
+    position:relative;width:48px;height:26px;border-radius:20px;background:rgba(255,255,255,0.06);display:inline-block;padding:3px;border:1px solid rgba(255,255,255,0.03);
+  }
+  .switch .knob{width:20px;height:20px;border-radius:50%;background:#fff;transform:translateX(0);transition:all .18s ease;box-shadow:0 6px 18px rgba(13,30,42,0.6)}
+  .switch.on{background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+  .switch.on .knob{transform:translateX(22px)}
+  /* right column */
+  .right-column{display:flex;flex-direction:column;gap:12px}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+  .form-row{display:flex;gap:8px}
+  input[type="text"], input[type="number"], select{padding:10px;border-radius:10px;border:1px solid var(--glass-border);background:transparent;color:inherit;min-width:0}
+  textarea{padding:10px;border-radius:10px;border:1px solid var(--glass-border);background:transparent;color:inherit;min-width:0;min-height:80px}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .menu-item{display:flex;justify-content:space-between;gap:8px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+  .muted{color:var(--muted);font-size:13px}
+  .footer{grid-column:1/-1;margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+  .small{font-size:12px;color:var(--muted)}
+  .tag{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:12px;border:1px solid rgba(255,255,255,0.02)}
+  .row{display:flex;gap:8px;align-items:center}
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,11,0.6);display:grid;place-items:center;z-index:9999}
+  .modal{width:720px;max-width:96%;background:linear-gradient(180deg, rgba(10,20,34,0.92), rgba(3,8,14,0.9));border-radius:14px;padding:18px;border:1px solid rgba(255,255,255,0.04)}
+  .modal h2{margin:0 0 12px 0}
+  .flex{display:flex;gap:10px}
+  .spacer{flex:1}
+  /* small screens */
+  @media (max-width:980px){
+    .wrap{grid-template-columns:1fr; padding:12px}
+  }
+  /* neon glow for headings */
+  .glow{background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .danger-line{color:var(--danger);font-weight:600}
+  /* subtle animated background lines */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
+      radial-gradient(800px 200px at 10% 10%, rgba(139,92,255,0.06), transparent 6%),
+      radial-gradient(400px 200px at 90% 80%, rgba(94,240,255,0.04), transparent 6%),
+      linear-gradient(180deg, transparent, rgba(255,255,255,0.01));
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="appRoot">
+  <header>
+    <div>
+      <h1 class="glow">Lunch Manager — Admin</h1>
+      <div class="subtitle">Manage hotels, menus, and today's selections — futuristic UI demo</div>
+    </div>
+    <div class="controls">
+      <div class="search card" style="padding:8px;">
+        <input id="searchInput" placeholder="Search hotels or menu items..." />
+        <select id="typeFilter" title="Filter by type">
+          <option value="">All types</option>
+          <option value="Canteen">Canteen</option>
+          <option value="Hotel">Hotel</option>
+          <option value="Vendor">Vendor</option>
+        </select>
+        <button class="btn ghost" id="importBtn">Import CSV</button>
+        <button class="btn" id="newHotelBtn">+ New Hotel</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left column: hotels -->
+  <div class="card panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>Hotels & Vendors</strong><div class="small muted">Add or manage places that provide lunch.</div></div>
+      <div class="small tag" id="statsTag">0 places</div>
+    </div>
+
+    <div class="filters small">
+      <div class="row">
+        <label class="small">Sort</label>
+        <select id="sortSelect">
+          <option value="name">Name (A → Z)</option>
+          <option value="selected">Selected Today first</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="small">Show</label>
+        <select id="showSelect">
+          <option value="all">All</option>
+          <option value="selected">Selected for Today</option>
+          <option value="hasMenu">Has Menu Items</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hotel-list" id="hotelList" aria-live="polite"></div>
+  </div>
+
+  <!-- Right column: details & editing -->
+  <aside class="right-column">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong id="detailTitle">Details</strong>
+          <div class="small muted" id="detailSubtitle">Select a hotel to view menus & actions</div>
+        </div>
+        <div>
+          <button class="btn ghost" id="exportBtn" title="Export all data">Export</button>
+          <button class="btn ghost danger" id="resetBtn" title="Clear all data">Reset</button>
+        </div>
+      </div>
+
+      <hr style="border:0;border-top:1px dashed rgba(255,255,255,0.02);margin:10px 0" />
+
+      <div id="detailArea" class="panel small muted">
+        <div class="small muted">No hotel selected</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong>CSV Import</strong>
+          <div class="small muted">Import menu items from CSV into a selected hotel.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Target Hotel</label>
+        <select id="csvTarget" style="width:100%"></select>
+
+        <label style="margin-top:8px">CSV File</label>
+        <input type="file" id="csvFile" accept=".csv" />
+
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn" id="doImport">Import to Hotel</button>
+          <button class="btn ghost" id="downloadSample">Download Sample</button>
+        </div>
+        <div class="small muted" style="margin-top:8px">CSV columns: <code>name,price,category,available</code>. 'available' = true/false</div>
+      </div>
+    </div>
+
+    <div class="card small muted">
+      <strong>Notes</strong>
+      <ul>
+        <li>Data stored in <code>localStorage</code> key <code>lunch_manager_v2</code>.</li>
+        <li>Client-side admin password (change in code) — not secure for production.</li>
+      </ul>
+    </div>
+  </aside>
+
+  <div class="footer">© <span id="year"></span> Lunch Manager — Futuristic single-file demo</div>
+</div>
+
+<!-- Modal templates -->
+<div id="modalRoot" style="display:none"></div>
+
+<script>
+/* ---------- Simple single-file Lunch Manager admin ---------- */
+/* Data model:
+  {
+    hotels: [
+      { id, name, type, note, selectedToday (bool), menus: [ {id,name,price,category,available} ] }
+    ]
+  }
+*/
+
+/* ---------- Config ---------- */
+const STORAGE_KEY = 'lunch_manager_v2';
+const ADMIN_PASSWORD = 'admin123'; // change this if you want. Client-side only.
+
+/* ---------- Utilities ---------- */
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+function $(s,root=document){ return root.querySelector(s); }
+function $all(s,root=document){ return Array.from(root.querySelectorAll(s)); }
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return { hotels: [] };
+    return JSON.parse(raw);
+  }catch(e){ console.error(e); return { hotels: [] }; }
+}
+function saveData(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+function formatPrice(p){
+  if(p === '' || p === null || isNaN(Number(p))) return '-';
+  return '₹' + Number(p).toFixed(2);
+}
+function todayStr(){ return (new Date()).toLocaleString(); }
+
+/* ---------- App State ---------- */
+let DATA = loadData();
+let SELECTED_HOTEL = null;
+
+/* ---------- DOM references ---------- */
+const hotelListEl = $('#hotelList');
+const statsTag = $('#statsTag');
+const detailArea = $('#detailArea');
+const detailTitle = $('#detailTitle');
+const detailSubtitle = $('#detailSubtitle');
+const searchInput = $('#searchInput');
+const typeFilter = $('#typeFilter');
+const sortSelect = $('#sortSelect');
+const showSelect = $('#showSelect');
+const newHotelBtn = $('#newHotelBtn');
+const importBtn = $('#importBtn');
+const csvTarget = $('#csvTarget');
+const csvFile = $('#csvFile');
+const doImport = $('#doImport');
+const downloadSample = $('#downloadSample');
+const exportBtn = $('#exportBtn');
+const resetBtn = $('#resetBtn');
+const importModalRoot = $('#modalRoot');
+const yearEl = $('#year');
+
+yearEl.textContent = (new Date()).getFullYear();
+
+/* ---------- Admin gate (simple client-side password) ---------- */
+function showPasswordModal(){
+  const html = `
+    <div class="modal-backdrop" id="pwBackdrop">
+      <div class="modal card" role="dialog" aria-modal="true">
+        <h2 class="glow">Admin Login</h2>
+        <div class="small muted">Please enter admin password to continue</div>
+        <div style="margin-top:12px">
+          <input id="pwInput" placeholder="Admin password" style="width:100%;padding:12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:inherit" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px">
+          <button class="btn ghost" id="pwCancel">Cancel</button>
+          <button class="btn" id="pwSubmit">Enter</button>
+        </div>
+        <div class="small muted" style="margin-top:8px">Default demo password: <code>admin123</code></div>
+      </div>
+    </div>
+  `;
+  importModalRoot.innerHTML = html;
+  importModalRoot.style.display = 'block';
+  $('#pwInput').focus();
+  $('#pwSubmit').onclick = () => {
+    const val = $('#pwInput').value || '';
+    if(val === ADMIN_PASSWORD){
+      importModalRoot.style.display = 'none';
+      importModalRoot.innerHTML = '';
+      initUI();
+    } else {
+      alert('Wrong password — demo password is "admin123" (change in code).');
+    }
+  };
+  $('#pwCancel').onclick = () => {
+    importModalRoot.innerHTML = '';
+    importModalRoot.style.display = 'none';
+    document.body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;color:#fff">Access denied.</div>';
+  };
+}
+
+/* ---------- UI rendering ---------- */
+function refreshStats(){
+  statsTag.textContent = DATA.hotels.length + ' places';
+}
+function buildHotelNode(h){
+  const div = document.createElement('div');
+  div.className = 'hotel';
+  div.dataset.id = h.id;
+
+  const left = document.createElement('div');
+  left.className = 'left';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = h.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+
+  const info = document.createElement('div');
+  const title = document.createElement('h3'); title.textContent = h.name;
+  const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${h.type || 'Vendor'} • ${h.menus?.length || 0} items`;
+  info.appendChild(title); info.appendChild(meta);
+  left.appendChild(avatar); left.appendChild(info);
+
+  const actions = document.createElement('div'); actions.className = 'actions';
+  // Select toggle
+  const sw = document.createElement('div'); sw.className = 'switch' + (h.selectedToday ? ' on' : '');
+  const knob = document.createElement('div'); knob.className = 'knob';
+  sw.appendChild(knob);
+  sw.onclick = (e) => {
+    h.selectedToday = !h.selectedToday;
+    saveData(DATA);
+    render();
+  };
+
+  const editBtn = document.createElement('button'); editBtn.className='btn ghost'; editBtn.textContent='Edit';
+  editBtn.onclick = (e) => {
+    e.stopPropagation();
+    openHotelModal(h);
+  };
+
+  const manageBtn = document.createElement('button'); manageBtn.className='btn ghost'; manageBtn.textContent='Menus';
+  manageBtn.onclick = (e) => { e.stopPropagation(); selectHotel(h.id); };
+
+  const delBtn = document.createElement('button'); delBtn.className='btn ghost danger'; delBtn.textContent='Delete';
+  delBtn.onclick = (e) => {
+    e.stopPropagation();
+    if(confirm('Delete "'+h.name+'" and all its menus?')) {
+      DATA.hotels = DATA.hotels.filter(x=>x.id!==h.id);
+      if(SELECTED_HOTEL===h.id) SELECTED_HOTEL = null;
+      saveData(DATA); render();
+    }
+  };
+
+  actions.appendChild(sw);
+  actions.appendChild(manageBtn);
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
+
+  div.appendChild(left);
+  div.appendChild(actions);
+
+  // clicking the hotel selects it
+  div.onclick = () => selectHotel(h.id);
+
+  return div;
+}
+
+function renderHotelList(){
+  hotelListEl.innerHTML = '';
+  const q = (searchInput.value||'').toLowerCase().trim();
+  const typeVal = typeFilter.value;
+  let list = DATA.hotels.slice();
+
+  // filters
+  if(typeVal) list = list.filter(h=> (h.type||'').toLowerCase() === typeVal.toLowerCase());
+  const show = showSelect.value;
+  if(show==='selected') list = list.filter(h=>h.selectedToday);
+  if(show==='hasMenu') list = list.filter(h=>h.menus && h.menus.length>0);
+
+  // search
+  if(q){
+    list = list.filter(h => {
+      if(h.name.toLowerCase().includes(q) || (h.type||'').toLowerCase().includes(q)) return true;
+      // check menus
+      if(h.menus && h.menus.some(mi => (mi.name||'').toLowerCase().includes(q))) return true;
+      return false;
+    });
+  }
+
+  // sort
+  if(sortSelect.value==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+  if(sortSelect.value==='selected') list.sort((a,b)=> (b.selectedToday?1:0) - (a.selectedToday?1:0) || a.name.localeCompare(b.name));
+
+  list.forEach(h => hotelListEl.appendChild(buildHotelNode(h)));
+  refreshStats();
+  populateCsvTarget();
+}
+
+function selectHotel(id){
+  SELECTED_HOTEL = id;
+  renderDetail();
+  renderHotelList();
+  // scroll the selected into view
+  const el = hotelListEl.querySelector(`[data-id="${id}"]`);
+  if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function renderDetail(){
+  detailArea.innerHTML = '';
+  if(!SELECTED_HOTEL){
+    detailTitle.textContent = "Details";
+    detailSubtitle.textContent = "Select a hotel to view menus & actions";
+    detailArea.innerHTML = '<div class="small muted">No hotel selected</div>';
+    return;
+  }
+  const h = DATA.hotels.find(x=>x.id===SELECTED_HOTEL);
+  if(!h){ SELECTED_HOTEL = null; return renderDetail(); }
+
+  detailTitle.textContent = h.name;
+  detailSubtitle.textContent = `${h.type || 'Vendor'} • ${h.menus?.length || 0} items • ${h.selectedToday ? 'Selected for Today' : 'Not selected'}`;
+
+  // hotel info block
+  const info = document.createElement('div');
+  info.innerHTML = `
+    <div class="small"><strong>Note:</strong> ${h.note || '<span class="muted">no notes</span>'}</div>
+    <div style="height:8px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="addMenuBtn">+ Add Menu Item</button>
+      <button class="btn ghost" id="bulkEditBtn">Bulk Edit</button>
+      <button class="btn ghost danger" id="delHotelBtn">Delete Hotel</button>
+      <div class="spacer"></div>
+      <div class="small muted">Last updated: ${h.updatedAt || '—'}</div>
+    </div>
+  `;
+  detailArea.appendChild(info);
+
+  document.getElementById('addMenuBtn').onclick = () => openMenuModal(h);
+  document.getElementById('bulkEditBtn').onclick = () => openBulkMenuEditor(h);
+  document.getElementById('delHotelBtn').onclick = () => {
+    if(confirm('Delete hotel and its menus?')) {
+      DATA.hotels = DATA.hotels.filter(x=>x.id!==h.id);
+      SELECTED_HOTEL = null; saveData(DATA); render();
+    }
+  };
+
+  // menus list
+  const menuWrap = document.createElement('div');
+  menuWrap.className = 'list';
+  if(!h.menus || h.menus.length===0){
+    menuWrap.innerHTML = '<div class="muted small">No menu items — add or import via CSV.</div>';
+  } else {
+    h.menus.forEach(mi=>{
+      const miEl = document.createElement('div'); miEl.className='menu-item';
+      miEl.innerHTML = `<div><strong>${mi.name}</strong><div class="small muted">${mi.category||'—'}</div></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="small muted">${formatPrice(mi.price)}</div>
+          <div class="small tag">${mi.available? 'Available' : 'Unavailable'}</div>
+          <button class="btn ghost" data-action="edit" data-id="${mi.id}">Edit</button>
+          <button class="btn ghost danger" data-action="del" data-id="${mi.id}">Delete</button>
+        </div>`;
+      menuWrap.appendChild(miEl);
+    });
+  }
+  detailArea.appendChild(menuWrap);
+
+  // wire up edit/delete
+  menuWrap.querySelectorAll('button[data-action]').forEach(btn=>{
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    btn.onclick = (e) => {
+      const mi = h.menus.find(m=>m.id===id);
+      if(action==='edit') openMenuModal(h, mi);
+      if(action==='del'){
+        if(confirm('Delete menu "'+mi.name+'"?')){
+          h.menus = h.menus.filter(x=>x.id!==id); h.updatedAt = todayStr(); saveData(DATA); render();
+        }
+      }
+    };
+  });
+}
+
+/* ---------- Modals for hotel/menu creation ---------- */
+
+function openHotelModal(existing){
+  const isEdit = !!existing;
+  const title = isEdit ? 'Edit Hotel' : 'New Hotel';
+  importModalRoot.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal card">
+        <h2 class="glow">${title}</h2>
+        <div class="small muted">Manage hotel / vendor details</div>
+        <div style="margin-top:12px">
+          <label>Name</label><input id="mName" value="${existing?escapeHtml(existing.name):''}" />
+          <label style="margin-top:8px">Type</label>
+          <select id="mType"><option value="Hotel">Hotel</option><option value="Canteen">Canteen</option><option value="Vendor">Vendor</option></select>
+          <label style="margin-top:8px">Note</label><textarea id="mNote">${existing?escapeHtml(existing.note || ''):''}</textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn ghost" id="mCancel">Cancel</button>
+          <button class="btn" id="mSave">${isEdit ? 'Save changes' : 'Create'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  importModalRoot.style.display = 'block';
+  if(existing) $('#mType').value = existing.type || 'Vendor';
+  $('#mCancel').onclick = closeModal;
+  $('#mSave').onclick = () => {
+    const name = $('#mName').value.trim();
+    const type = $('#mType').value;
+    const note = $('#mNote').value.trim();
+    if(!name){ alert('Name required'); return; }
+    if(isEdit){
+      existing.name = name; existing.type = type; existing.note = note; existing.updatedAt = todayStr();
+    } else {
+      DATA.hotels.push({ id: uid('hotel'), name, type, note, selectedToday:false, menus: [], createdAt: todayStr(), updatedAt: todayStr() });
+    }
+    saveData(DATA); closeModal(); render();
+  };
+}
+
+function openMenuModal(hotel, item){
+  const isEdit = !!item;
+  importModalRoot.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal card">
+        <h2 class="glow">${isEdit ? 'Edit' : 'Add'} Menu Item — ${escapeHtml(hotel.name)}</h2>
+        <div class="small muted">Fields: name, price, category, available</div>
+        <div style="margin-top:12px">
+          <label>Item name</label><input id="miName" value="${isEdit?escapeHtml(item.name):''}" />
+          <label style="margin-top:8px">Price</label><input id="miPrice" type="number" step="0.01" value="${isEdit?Number(item.price):''}" />
+          <label style="margin-top:8px">Category</label><input id="miCat" value="${isEdit?escapeHtml(item.category):''}" />
+          <label style="margin-top:8px">Available</label>
+          <select id="miAvail"><option value="true">true</option><option value="false">false</option></select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn ghost" id="miCancel">Cancel</button>
+          <button class="btn" id="miSave">${isEdit ? 'Save' : 'Add'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  importModalRoot.style.display = 'block';
+  $('#miAvail').value = String(isEdit?item.available:true);
+  $('#miCancel').onclick = closeModal;
+  $('#miSave').onclick = () => {
+    const name = $('#miName').value.trim(); const price = Number($('#miPrice').value||0);
+    const cat = $('#miCat').value.trim(); const avail = $('#miAvail').value === 'true';
+    if(!name){ alert('Name required'); return; }
+    if(isEdit){
+      item.name = name; item.price = price; item.category = cat; item.available = avail;
+      hotel.updatedAt = todayStr();
+    } else {
+      hotel.menus = hotel.menus || [];
+      hotel.menus.push({ id: uid('mi'), name, price, category:cat, available: avail });
+      hotel.updatedAt = todayStr();
+    }
+    saveData(DATA); closeModal(); renderDetail(); renderHotelList();
+  };
+}
+
+function openBulkMenuEditor(hotel){
+  // present a textarea CSV-like bulk edit
+  importModalRoot.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal card">
+        <h2 class="glow">Bulk Editor — ${escapeHtml(hotel.name)}</h2>
+        <div class="small muted">One item per line, CSV style: <code>name,price,category,available</code></div>
+        <div style="margin-top:12px">
+          <textarea id="bulkText" placeholder="Paneer Butter Masala,150.00,Main,true\nVeg Biryani,120,Main,true"></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn ghost" id="bulkCancel">Cancel</button>
+          <button class="btn" id="bulkSave">Apply</button>
+        </div>
+      </div>
+    </div>
+  `;
+  importModalRoot.style.display = 'block';
+  $('#bulkCancel').onclick = closeModal;
+  $('#bulkSave').onclick = () => {
+    const lines = $('#bulkText').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const items = [];
+    for(const ln of lines){
+      const parts = ln.split(',').map(s=>s.trim());
+      if(parts.length < 2) continue;
+      const [name,price,category,avail] = parts;
+      items.push({ id: uid('mi'), name, price: Number(price||0), category: category||'', available: (avail||'true').toLowerCase() === 'true' });
+    }
+    if(items.length){
+      hotel.menus = hotel.menus || [];
+      hotel.menus.push(...items);
+      hotel.updatedAt = todayStr();
+      saveData(DATA);
+      closeModal(); render();
+    } else {
+      alert('No valid items parsed.');
+    }
+  };
+}
+
+function closeModal(){
+  importModalRoot.innerHTML = ''; importModalRoot.style.display = 'none';
+}
+
+/* ---------- CSV import (basic) ---------- */
+function populateCsvTarget(){
+  csvTarget.innerHTML = '<option value="">-- select hotel --</option>';
+  DATA.hotels.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h.id; opt.textContent = `${h.name} (${h.type||'Vendor'})`;
+    csvTarget.appendChild(opt);
+  });
+}
+
+function parseCSVText(text){
+  // very small CSV parser (no quotes handling beyond simple)
+  const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const rows = lines.map(l => l.split(',').map(c=>c.trim()));
+  return rows;
+}
+
+function handleImportFile(file, targetHotelId){
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCSVText(reader.result);
+    const hotel = DATA.hotels.find(h=>h.id===targetHotelId);
+    if(!hotel){ alert('Target hotel not found.'); return; }
+    // accept headerless or header: if first row contains 'name' treat as header
+    const first = rows[0];
+    let start = 0;
+    if(first && first.some(c => /name/i.test(c))) start = 1;
+    const items = [];
+    for(let i=start;i<rows.length;i++){
+      const [name, price, category, available] = rows[i];
+      if(!name) continue;
+      items.push({ id: uid('mi'), name, price: Number(price||0), category: category||'', available: String(available||'true').toLowerCase() === 'true' });
+    }
+    hotel.menus = hotel.menus || [];
+    hotel.menus.push(...items);
+    hotel.updatedAt = todayStr();
+    saveData(DATA);
+    render(); alert('Imported '+items.length+' items into '+hotel.name);
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- App actions ---------- */
+function exportAll(){
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'lunch_manager_export.json'; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+}
+function resetAll(){
+  if(confirm('Clear all data? This cannot be undone.')) {
+    DATA = { hotels: [] };
+    saveData(DATA);
+    SELECTED_HOTEL = null; render();
+  }
+}
+
+/* ---------- Helpers ---------- */
+function escapeHtml(s=''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* ---------- Wire up events ---------- */
+function wireEvents(){
+  searchInput.oninput = () => renderHotelList();
+  typeFilter.onchange = () => renderHotelList();
+  sortSelect.onchange = () => renderHotelList();
+  showSelect.onchange = () => renderHotelList();
+
+  newHotelBtn.onclick = () => openHotelModal();
+  importBtn.onclick = () => {
+    // show CSV panel by focusing file input
+    csvFile.scrollIntoView({behavior:'smooth',block:'center'}); csvFile.focus();
+  };
+
+  downloadSample.onclick = () => {
+    const sample = 'name,price,category,available\nPaneer Butter Masala,150,Main,true\nVeg Biryani,120,Main,true\nGulab Jamun,30,Dessert,true\n';
+    const blob = new Blob([sample], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'menu_sample.csv'; a.click(); URL.revokeObjectURL(url);
+  };
+
+  doImport.onclick = () => {
+    const file = csvFile.files[0];
+    const target = csvTarget.value;
+    if(!file){ alert('Choose a CSV file first'); return; }
+    if(!target){ alert('Select a target hotel'); return; }
+    handleImportFile(file, target);
+  };
+
+  exportBtn.onclick = exportAll;
+  resetBtn.onclick = resetAll;
+
+  // keyboard: Escape closes modal if visible
+  window.addEventListener('keydown', (ev) => {
+    if(ev.key === 'Escape') closeModal();
+  });
+}
+
+/* ---------- Render whole page ---------- */
+function render(){
+  renderHotelList();
+  renderDetail();
+  populateCsvTarget();
+}
+
+/* ---------- Init UI after password ---------- */
+function initUI(){
+  wireEvents();
+  render();
+}
+
+/* ---------- First-run demo data (if empty) ---------- */
+function seedIfEmpty(){
+  if(DATA.hotels && DATA.hotels.length>0) return;
+  DATA.hotels = [
+    { id: uid('hotel'), name: 'Aurora Canteen', type: 'Canteen', note:'Corporate canteen — quick meals', selectedToday:true,
+      menus: [{id:uid('mi'),name:'Veg Biryani',price:120,category:'Main',available:true},{id:uid('mi'),name:'Masala Dosa',price:60,category:'Breakfast',available:true}], createdAt: todayStr(), updatedAt: todayStr() },
+    { id: uid('hotel'), name: 'Stellar Hotel Kitchen', type:'Hotel', note:'Premium kitchen', selectedToday:false, menus:[], createdAt: todayStr(), updatedAt: todayStr() },
+  ];
+  saveData(DATA);
+}
+
+/* ---------- Start ---------- */
+(function start(){
+  seedIfEmpty();
+  // show modal password
+  showPasswordModal();
+})();
+
+</script>
+</body>
+</html>
