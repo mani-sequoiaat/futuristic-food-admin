@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futuristic Food Admin Panel</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="wrap">
+
+    <!-- Header -->
+    <header>
+      <h1>Food Manager Admin</h1>
+      <div class="subtitle">Cyberpunk Neon Dashboard</div>
+    </header>
+
+    <!-- Left Column: Hotels -->
+    <div class="panel">
+      <div class="card">
+        <h2>Add New Restaurant</h2>
+        <input type="text" id="hotelName" placeholder="Restaurant Name">
+        <input type="text" id="hotelLocation" placeholder="Location">
+        <button class="btn" id="addHotelBtn">Add Restaurant</button>
+      </div>
+
+      <div class="card">
+        <h2>Search Restaurants</h2>
+        <input type="text" id="searchHotel" placeholder="Search Restaurants...">
+      </div>
+
+      <div class="card">
+        <h2>Restaurants</h2>
+        <div class="hotel-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Import/Export Restaurants</h2>
+        <input type="file" id="hotelCSV" accept=".csv">
+        <button class="btn" id="importHotelCSV">Import CSV</button>
+        <button class="btn" id="exportHotelCSV">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Right Column: Menu Management -->
+    <div class="right-column">
+      <div class="card">
+        <h2>Add New Menu Item</h2>
+        <input type="text" id="menuName" placeholder="Menu Name">
+        <input type="text" id="menuCategory" placeholder="Category">
+        <button class="btn" id="addMenuBtn">Add Menu</button>
+      </div>
+
+      <div class="card">
+        <h2>Search Menu Items</h2>
+        <input type="text" id="searchMenu" placeholder="Search Menu Items...">
+      </div>
+
+      <div class="card">
+        <h2>Menu Items</h2>
+        <div class="menu-list list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Import/Export Menu Items</h2>
+        <input type="file" id="menuCSV" accept=".csv">
+        <button class="btn" id="importMenuCSV">Import CSV</button>
+        <button class="btn" id="exportMenuCSV">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">© 2025 Futuristic Food Admin Panel</div>
+  </div>
+
+  <!-- JS -->
+  <script src="js/storage.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/admin.js"></script>
+
+  <script>
+    // Initialize rendering
+    AdminManager.render();
+    MenuManager.render();
+
+    // Add Hotel
+    document.getElementById("addHotelBtn").addEventListener("click", () => {
+      const name = document.getElementById("hotelName").value.trim();
+      const location = document.getElementById("hotelLocation").value.trim();
+      if(name && location){
+        AdminManager.add({ name, location, active: true });
+        document.getElementById("hotelName").value = "";
+        document.getElementById("hotelLocation").value = "";
+      }
+    });
+
+    // Add Menu
+    document.getElementById("addMenuBtn").addEventListener("click", () => {
+      const name = document.getElementById("menuName").value.trim();
+      const category = document.getElementById("menuCategory").value.trim();
+      if(name){
+        MenuManager.add({ name, category });
+        document.getElementById("menuName").value = "";
+        document.getElementById("menuCategory").value = "";
+      }
+    });
+
+    // Search Hotels
+    document.getElementById("searchHotel").addEventListener("input", (e) => {
+      const term = e.target.value.toLowerCase();
+      document.querySelectorAll(".hotel").forEach(h => {
+        h.style.display = h.querySelector(".info div").innerText.toLowerCase().includes(term) ? "" : "none";
+      });
+    });
+
+    // Search Menu
+    document.getElementById("searchMenu").addEventListener("input", (e) => {
+      const term = e.target.value.toLowerCase();
+      document.querySelectorAll(".menu-item").forEach(m => {
+        m.style.display = m.querySelector("div").innerText.toLowerCase().includes(term) ? "" : "none";
+      });
+    });
+
+    // CSV Import Hotels
+    document.getElementById("importHotelCSV").addEventListener("click", () => {
+      const file = document.getElementById("hotelCSV").files[0];
+      if (!file) return alert("Select a CSV file!");
+      const reader = new FileReader();
+      reader.onload = e => {
+        const lines = e.target.result.trim().split("\n");
+        lines.forEach((line, idx) => {
+          if(idx === 0) return; // Skip header
+          const [name, location, active] = line.split(",");
+          AdminManager.add({ name, location, active: active === "true" });
+        });
+      };
+      reader.readAsText(file);
+    });
+
+    // CSV Export Hotels
+    document.getElementById("exportHotelCSV").addEventListener("click", () => {
+      const hotels = Storage.load("hotels");
+      let csv = "name,location,active\n" + hotels.map(h => `${h.name},${h.location},${h.active}`).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "restaurants.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // CSV Import Menus
+    document.getElementById("importMenuCSV").addEventListener("click", () => {
+      const file = document.getElementById("menuCSV").files[0];
+      if (!file) return alert("Select a CSV file!");
+      const reader = new FileReader();
+      reader.onload = e => {
+        const lines = e.target.result.trim().split("\n");
+        lines.forEach((line, idx) => {
+          if(idx === 0) return; // Skip header
+          const [name, category] = line.split(",");
+          MenuManager.add({ name, category });
+        });
+      };
+      reader.readAsText(file);
+    });
+
+    // CSV Export Menus
+    document.getElementById("exportMenuCSV").addEventListener("click", () => {
+      const menus = Storage.load("menus");
+      let csv = "name,category\n" + menus.map(m => `${m.name},${m.category}`).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "menu_items.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+
+</body>
+</html>
